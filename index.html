@@ -124,6 +124,10 @@ section.on{display:flex}
 #startBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #b8860b}
 @keyframes pulse{50%{transform:scale(1.06)}}
 .st-sub{margin-top:12px;font-size:14px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+@media (max-aspect-ratio:3/4){
+  #start img{object-fit:contain;object-position:center 52%}
+  #start::after{background:linear-gradient(180deg,rgba(109,13,18,.9) 0,rgba(109,13,18,0) 24%,rgba(0,0,0,0) 80%,rgba(60,6,10,.85) 100%)}
+}
 @media (max-width:520px){
   .seg button{padding:6px 7px;font-size:12px}
   nav button{font-size:13px;padding:8px}
