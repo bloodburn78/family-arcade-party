@@ -110,6 +110,16 @@ section.on{display:flex}
 
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;display:flex;align-items:center;justify-content:center;font-size:20vw;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.3);z-index:9}
 #flash.show{opacity:1}
+/* 게임 선택 */
+body.menu #timerBar,body.menu nav{display:none}
+.menu-h{margin:2px 0 0;text-align:center;font-size:clamp(20px,5vw,30px);font-weight:900;color:var(--red-d)}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;flex:1;align-content:center}
+.gcard{background:var(--c);color:#fff;border-radius:20px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:130px;box-shadow:0 6px 0 rgba(0,0,0,.22)}
+.gcard:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
+.gcard .e{font-size:clamp(36px,9vw,60px);line-height:1}
+.gcard .t{font-size:clamp(17px,4.2vw,26px);font-weight:900;word-break:keep-all}
+.gcard .d{font-size:clamp(11px,2.6vw,15px);font-weight:600;opacity:.9;word-break:keep-all}
+@media (max-width:600px){.menu-grid{grid-template-columns:repeat(2,1fr)}}
 /* 시작 화면 */
 #start{position:fixed;inset:0;z-index:20;background:#6d0d12;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;color:#fff;transition:opacity .45s;
   padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 26px)}
@@ -171,6 +181,7 @@ section.on{display:flex}
 </div>
 
 <nav id="tabs">
+  <button data-g="menu">☰ 게임 선택</button>
   <button data-g="shout">🤫 고요 속의 외침</button>
   <button data-g="gesture">🙆 몸으로 말해요</button>
   <button data-g="draw">🎨 그림 이어 그리기</button>
@@ -180,6 +191,19 @@ section.on{display:flex}
 </nav>
 
 <main>
+  <!-- 게임 선택 -->
+  <section id="g-menu">
+    <div class="menu-h">🎮 어떤 게임을 할까요?</div>
+    <div class="menu-grid" id="menuGrid">
+      <button class="gcard" style="--c:#e53935" data-g="shout"><span class="e">🤫</span><span class="t">고요 속의 외침</span><span class="d">입 모양으로 제시어 전달</span></button>
+      <button class="gcard" style="--c:#fb8c00" data-g="gesture"><span class="e">🙆</span><span class="t">몸으로 말해요</span><span class="d">말 없이 몸짓으로 설명</span></button>
+      <button class="gcard" style="--c:#43a047" data-g="draw"><span class="e">🎨</span><span class="t">그림 이어 그리기</span><span class="d">돌아가며 한 그림 완성</span></button>
+      <button class="gcard" style="--c:#1e88e5" data-g="chosung"><span class="e">🔤</span><span class="t">초성 퀴즈 · 훈민정음</span><span class="d">초성만 보고 단어 맞히기</span></button>
+      <button class="gcard" style="--c:#8e24aa" data-g="person"><span class="e">🧑</span><span class="t">인물 퀴즈</span><span class="d">힌트 듣고 인물 맞히기, 틀리면 땡!</span></button>
+      <button class="gcard" style="--c:#00897b" data-g="flag"><span class="e">🏳️</span><span class="t">청기 백기</span><span class="d">음성 지시대로 깃발 들기</span></button>
+    </div>
+  </section>
+
   <!-- 1. 고요 속의 외침 -->
   <section id="g-shout">
     <p class="guide">헤드폰 낀 사람들이 줄을 서서, 첫 사람만 제시어를 보고 입 모양·소리로 다음 사람에게 전달합니다. 마지막 사람이 맞히면 딩동댕!</p>
@@ -430,7 +454,7 @@ renderMode();
 /* ================= 탭 ================= */
 let cur=LS.get("fa_tab","shout");
 function showTab(g){cur=g;LS.set("fa_tab",g);$$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.g===g));
-  $$("main section").forEach(s=>s.classList.toggle("on",s.id==="g-"+g));if(g==="draw")requestAnimationFrame(sizeCanvas);if(g!=="flag")bbStop()}
+  $$("main section").forEach(s=>s.classList.toggle("on",s.id==="g-"+g));document.body.classList.toggle("menu",g==="menu");if(g==="menu"){stopTimer(true);setT("⏱ 대기",0)}if(g==="draw")requestAnimationFrame(sizeCanvas);if(g!=="flag")bbStop()}
 $("#tabs").onclick=e=>{const b=e.target.closest("button");if(b)showTab(b.dataset.g)};
 
 /* ================= 제시어 카드 게임 (1·2·3) ================= */
@@ -537,10 +561,11 @@ $("#fsBtn").onclick=()=>{const d=document;if(d.fullscreenElement||d.webkitFullsc
 
 /* ================= 초기화 ================= */
 function initGames(){cardNext("shout");hits.gesture=0;cardNext("gesture");cardNext("draw");csNext();pNext();bbStop();bb={blue:false,white:false};$("#bbCmd").textContent="준비!";bbRender()}
-initGames();showTab(cur);
+initGames();showTab("menu");
+$("#menuGrid").onclick=e=>{const b=e.target.closest(".gcard");if(!b)return;SFX.start();say(b.querySelector(".t").textContent+"!");showTab(b.dataset.g)};
 
 /* ================= 시작 화면 ================= */
-$("#startBtn").onclick=()=>{$("#start").classList.add("hide");SFX.ding();say("신년 특집! 우리집 가족오락관, 지금 시작합니다!");if(cur==="draw")requestAnimationFrame(sizeCanvas)};
+$("#startBtn").onclick=()=>{$("#start").classList.add("hide");SFX.ding();say("신년 특집! 우리집 가족오락관, 지금 시작합니다!");showTab("menu")};
 $("#homeBtn").onclick=()=>{bbStop();stopTimer(false);$("#start").classList.remove("hide")};
 </script>
 </body>
