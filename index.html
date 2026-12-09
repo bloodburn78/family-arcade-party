@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;overscroll-behavior:none}
 body{
   font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
   background:radial-gradient(circle at 20% 0%,#d23a2f 0,#a3161c 45%,#6d0d12 100%);
-  color:var(--ink); display:flex; flex-direction:column; height:100dvh; min-height:100vh;
+  color:var(--ink); display:flex; flex-direction:column; height:100dvh;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
 }
@@ -94,6 +94,25 @@ section.on{display:flex}
 .hint{background:#fff4e0;border-radius:12px;padding:10px 12px;font-size:clamp(17px,3.8vw,22px);font-weight:700;text-align:left;animation:pop .3s}
 .hint b{color:var(--red);margin-right:6px}
 @keyframes pop{from{transform:scale(.9);opacity:0}}
+#pPicWrap{position:relative;width:100%;max-width:560px;height:min(42vh,400px);border-radius:16px;overflow:hidden;background:#222;margin-bottom:8px}
+#pPic{display:block;width:100%;height:100%;object-fit:contain;transition:filter .5s,transform .5s}
+#pCover{position:absolute;inset:0;display:none;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr)}
+#pCover i{background:#8e24aa;border:1px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);font-style:normal;font-weight:900;font-size:clamp(18px,4vw,30px);transition:opacity .4s,transform .4s}
+#pCover i.op{opacity:0;transform:scale(.4)}
+#pCover.nt i{transition:none}
+#g-person>*{flex-shrink:0}
+#g-person::after{content:"";flex:0 0 16px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
+#pEmo{font-size:clamp(50px,min(17vw,19vh),150px);word-spacing:-.25em;line-height:1.2;margin:4px 0 10px;word-break:keep-all;animation:pop .3s}
+#pList{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.plh{grid-column:1/-1;font-size:13px;font-weight:800;color:#7a5a45;margin-top:6px;line-height:1.45}
+.pi{background:#fff;border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;text-align:center;word-break:keep-all}
+.pi.has{box-shadow:0 0 0 2px #2e7d32}
+.pi .th{width:100%;height:72px;border-radius:8px;background:#f6ecdf;display:flex;align-items:center;justify-content:center;font-size:22px;overflow:hidden;white-space:nowrap}
+.pi .th img{width:100%;height:100%;object-fit:cover}
+.pi button{padding:4px 10px;font-size:12px;background:#efe3d3;color:var(--ink)}
+.pi button.del{background:#424242;color:#fff}
+.pi [data-ren]{text-decoration:underline dotted}
 
 /* 청기백기 */
 .flags{display:flex;justify-content:center;gap:40px;padding:10px 0}
@@ -199,7 +218,7 @@ body.menu #timerBar,body.menu nav{display:none}
       <button class="gcard" style="--c:#fb8c00" data-g="gesture"><span class="e">🙆</span><span class="t">몸으로 말해요</span><span class="d">말 없이 몸짓으로 설명</span></button>
       <button class="gcard" style="--c:#43a047" data-g="draw"><span class="e">🎨</span><span class="t">그림 이어 그리기</span><span class="d">돌아가며 한 그림 완성</span></button>
       <button class="gcard" style="--c:#1e88e5" data-g="chosung"><span class="e">🔤</span><span class="t">초성 퀴즈 · 훈민정음</span><span class="d">초성만 보고 단어 맞히기</span></button>
-      <button class="gcard" style="--c:#8e24aa" data-g="person"><span class="e">🧑</span><span class="t">인물 퀴즈</span><span class="d">힌트 듣고 인물 맞히기, 틀리면 땡!</span></button>
+      <button class="gcard" style="--c:#8e24aa" data-g="person"><span class="e">🧑</span><span class="t">인물 퀴즈</span><span class="d">그림·사진 보고 누구인지 맞히기!</span></button>
       <button class="gcard" style="--c:#00897b" data-g="flag"><span class="e">🏳️</span><span class="t">청기 백기</span><span class="d">음성 지시대로 깃발 들기</span></button>
     </div>
   </section>
@@ -264,20 +283,35 @@ body.menu #timerBar,body.menu nav{display:none}
     <div class="row"><button class="ok" data-a="ok">⭕ 딩동댕</button><button class="ng" data-a="ng">❌ 땡</button></div>
   </section>
 
-  <!-- 5. 인물 퀴즈 -->
+  <!-- 5. 인물 퀴즈 (그림·사진) -->
   <section id="g-person">
-    <p class="guide">힌트를 하나씩 공개합니다. 손 들고 맞혀 보세요! 틀리면 "땡!" — 힌트가 적을수록 높은 점수를 주면 더 재밌어요.</p>
+    <div class="tools">
+      <div class="seg2" id="pSub"><button data-s="all">🎭 전체 문제</button><button data-s="pic">🖼 사진 문제만</button></div>
+      <button class="t" id="pAdd" style="background:var(--gold)">📷 사진 넣기</button>
+      <button class="t" id="pManage">📋 사진 목록 (0)</button>
+      <button class="t" id="pSave" style="display:none">💾 사진 넣은 파일 저장</button>
+      <input type="file" id="pFile" class="vh" accept="image/*" multiple tabindex="-1">
+      <input type="file" id="pFile1" class="vh" accept="image/*" tabindex="-1">
+    </div>
+    <p class="guide" id="pGuide"></p>
+    <div id="pList" style="display:none"></div>
     <div class="card" style="justify-content:flex-start"><span class="cnt"></span>
-      <div class="sub" style="margin:0 0 8px">이 사람은 누구일까요?</div>
+      <div class="sub" style="margin:0 0 8px">누구일까요?</div>
+      <div id="pPicWrap" style="display:none"><img id="pPic" alt=""><div id="pCover"></div></div>
+      <div id="pEmo" style="display:none"></div>
       <div class="hints" id="pHints"></div>
       <div class="word" id="pAns" style="margin-top:10px"></div>
     </div>
     <div class="row">
-      <button class="gold" data-a="hint">💡 다음 힌트</button>
+      <button class="gold" data-a="hint" id="pHintBtn">💡 힌트</button>
       <button data-a="ans">정답 공개</button>
       <button class="pri" data-a="next">다음 인물 ▶</button>
     </div>
     <div class="row"><button class="ok" data-a="ok">⭕ 딩동댕</button><button class="ng" data-a="ng">❌ 땡!</button></div>
+    <div class="tools" id="pRevRow" style="display:none">
+      <span style="font-weight:700">사진 공개</span>
+      <div class="seg2" id="pRev"><button data-v="blur">흐릿하게</button><button data-v="tile">조각 열기</button><button data-v="plain">바로 보기</button></div>
+    </div>
   </section>
 
   <!-- 6. 청기 백기 -->
@@ -307,8 +341,10 @@ body.menu #timerBar,body.menu nav{display:none}
 
 <div id="flash"></div>
 
+<script type="application/json" id="picPack">[]</script>
 <script>
 "use strict";
+const SRC=document.documentElement.outerHTML; // [사진 넣은 파일 저장]용: 화면을 바꾸기 전의 원본
 /* ================= 제시어 데이터 ================= */
 const DATA={
 shout:{
@@ -329,43 +365,102 @@ chosung:{
 },
 person:{
  kids:[
-  ["세종대왕",["조선의 임금님이에요","만 원짜리 지폐에 있어요","한글(훈민정음)을 만들었어요"]],
-  ["이순신",["조선의 장군이에요","백 원짜리 동전에 있어요","거북선으로 나라를 지켰어요"]],
-  ["유관순",["독립운동가예요","학생이었어요","태극기를 들고 대한독립 만세를 외쳤어요"]],
-  ["신사임당",["조선 시대 화가예요","오만 원짜리 지폐에 있어요","율곡 이이의 어머니예요"]],
-  ["장영실",["조선 시대 과학자예요","세종대왕과 함께 일했어요","스스로 시간을 알리는 물시계 자격루를 만들었어요"]],
-  ["흥부",["옛이야기 주인공이에요","마음씨 착한 동생이에요","제비 다리를 고쳐 주고 박씨를 받았어요"]],
-  ["심청",["옛이야기 주인공이에요","효녀로 유명해요","아버지 눈을 뜨게 하려고 인당수에 뛰어들었어요"]],
-  ["홍길동",["옛 소설 주인공이에요","아버지를 아버지라 부르지 못했어요","가난한 사람을 돕는 의적이 되었어요"]],
-  ["산타클로스",["빨간 옷에 하얀 수염","루돌프가 끄는 썰매를 타요","크리스마스에 선물을 줘요"]],
-  ["신데렐라",["동화 주인공이에요","새엄마와 언니들에게 구박받았어요","유리 구두를 잃어버렸어요"]],
-  ["피노키오",["나무로 만든 인형이에요","제페토 할아버지가 만들었어요","거짓말을 하면 코가 길어져요"]],
-  ["백설공주",["동화 주인공이에요","일곱 난쟁이와 살았어요","독이 든 사과를 먹었어요"]],
-  ["토머스 에디슨",["미국의 발명가예요","'발명왕'이라고 불려요","전구를 오래 켜지게 만들었어요"]],
-  ["김연아",["운동선수예요","피겨스케이팅 선수예요","밴쿠버 올림픽에서 금메달을 땄어요"]],
-  ["손흥민",["축구 선수예요","우리나라 국가대표 주장이에요","영국 토트넘에서 오래 뛰었어요"]]
+  ["뽀로로","🐧 🥽",["파란색 꼬마 펭귄이에요","주황색 고글과 비행 모자를 써요","노는 게 제일 좋아!"]],
+  ["아기상어","🦈 👶 🎵",["바닷속에 사는 노란색 아기예요","엄마, 아빠, 할머니, 할아버지와 함께 노래해요","뚜루루 뚜루~ 노래로 유명해요"]],
+  ["타요","🚌 💙",["파란색 꼬마 버스예요","로기, 라니, 가니가 친구예요","버스 차고지에서 친구들과 살아요"]],
+  ["폴리","🚓 🤖",["경찰차로 변신하는 로봇이에요","로이, 엠버, 헬리와 함께 출동해요","브룸스타운 구조대의 대장이에요"]],
+  ["하츄핑","💗 🧚 👑",["분홍색 요정이에요","사랑의 티니핑이에요","로미 공주의 단짝이에요"]],
+  ["피카츄","⚡ 🐭",["노란색 포켓몬이에요","전기를 쓸 수 있어요","지우의 친구, 피카피카!"]],
+  ["꼬부기","🐢 💧",["하늘색 거북이 포켓몬이에요","입에서 물을 쏴요","진화하면 어니부기, 거북왕이 돼요"]],
+  ["파이리","🦎 🔥",["주황색 도마뱀 포켓몬이에요","꼬리 끝에 불꽃이 타올라요","진화하면 리자드, 리자몽이 돼요"]],
+  ["잠만보","😴 🍖 💤",["아주아주 크고 뚱뚱한 포켓몬이에요","먹고 자는 걸 제일 좋아해요","길 한가운데에서 쿨쿨 자요"]],
+  ["짱구","👦 🍑 🐶",["다섯 살 유치원생이에요","강아지 흰둥이를 키워요","액션가면을 좋아하고 엉덩이춤을 춰요"]],
+  ["도라에몽","🐱 🤖 🔔",["파란색 고양이 로봇이에요","배 주머니에서 신기한 도구를 꺼내요","진구의 친구예요"]],
+  ["엘사","👸 ❄️",["공주에서 여왕이 됐어요","얼음 마법을 써요","겨울왕국, 안나의 언니예요"]],
+  ["올라프","⛄ ☀️",["말하는 눈사람이에요","따뜻한 포옹을 좋아해요","겨울왕국에 나오고 여름을 꿈꿔요"]],
+  ["모아나","🌊 ⛵ 🌺",["바다가 선택한 섬마을 소녀예요","배를 타고 큰 바다로 모험을 떠나요","힘센 마우이와 함께 가요"]],
+  ["라푼젤","👸 💇 🏰",["아주아주 긴 금빛 머리카락이 있어요","높은 탑에 갇혀 살았어요","머리카락을 내려 탑을 오르내려요"]],
+  ["인어공주","🧜 🐚",["바닷속에 사는 공주예요","사람이 되고 싶어서 목소리를 내줬어요","꼬리 대신 다리가 생겨요"]],
+  ["스파이더맨","🕷️ 🕸️",["빨강 파랑 옷을 입은 영웅이에요","벽을 타고 올라가요","손에서 거미줄을 쏴요"]],
+  ["아이언맨","🤖 🔴 🚀",["빨간색과 금색 갑옷을 입어요","하늘을 날 수 있어요","진짜 이름은 토니 스타크예요"]],
+  ["헐크","🟢 💪 😡",["화가 나면 몸이 변해요","온몸이 초록색으로 커져요","어벤져스에서 힘이 아주 세요"]],
+  ["캡틴 아메리카","🛡️ ⭐",["별이 그려진 둥근 방패를 들어요","파란 옷을 입은 영웅이에요","어벤져스의 대장이에요"]],
+  ["배트맨","🦇 🌃",["박쥐 모양 옷을 입어요","밤에 고담시를 지켜요","악당 조커와 싸워요"]],
+  ["슈퍼맨","🦸 🔴 🔵",["가슴에 S가 그려져 있어요","빨간 망토를 두르고 하늘을 날아요","크립톤 행성에서 왔어요"]],
+  ["마리오","👨 🍄 ⭐",["빨간 모자에 콧수염이 있어요","버섯을 먹으면 커져요","피치 공주를 구하러 가요"]],
+  ["소닉","🦔 💨 💍",["파란색 고슴도치예요","아주아주 빨리 달려요","금색 링을 모아요"]],
+  ["커비","💗 ⭐ 😮",["분홍색 동그란 친구예요","무엇이든 쭉 빨아들여요","삼키면 그 능력을 따라 해요"]],
+  ["스티브 (마인크래프트)","⛏️ 🟫 🧱",["네모난 블록 세상에 살아요","곡괭이로 땅을 파고 집을 지어요","초록색 크리퍼를 조심해야 해요"]],
+  ["헬로키티","🐱 🎀",["하얀 고양이 캐릭터예요","귀에 빨간 리본을 달았어요","입이 그려져 있지 않아요"]],
+  ["쿠로미","😈 🖤 💀",["까만 두건에 분홍 해골이 그려져 있어요","장난꾸러기지만 귀여워요","마이멜로디의 라이벌이에요"]],
+  ["시나모롤","🐶 ☁️",["하얀 강아지예요","큰 귀를 펄럭여 하늘을 날아요","꼬리가 시나몬 롤처럼 돌돌 말려 있어요"]],
+  ["스폰지밥","🧽 🍍",["노란색 네모 모양이에요","바닷속 파인애플 집에 살아요","게살버거를 만들어요"]],
+  ["미니언","🟡 🥽 🍌",["노란색 작은 친구들이에요","고글을 쓰고 멜빵바지를 입어요","바나나를 아주 좋아해요"]],
+  ["니모","🐠 🔍",["주황색에 흰 줄무늬 물고기예요","한쪽 지느러미가 작아요","아빠가 바다를 건너 찾으러 와요"]],
+  ["심바","🦁 👑",["아기 사자예요","티몬과 품바가 친구예요","하쿠나 마타타! 라이온 킹"]],
+  ["우디","🤠 🧸",["카우보이 인형이에요","앤디의 장난감이에요","버즈와 단짝, 토이 스토리"]],
+  ["버즈 라이트이어","🚀 🧸 🌌",["우주 전사 장난감이에요","등에서 날개가 펴져요","무한한 공간 저 너머로!"]],
+  ["포 (쿵푸팬더)","🐼 🥋 🍜",["판다예요","국수 가게 아들이에요","쿵푸를 배워 용의 전사가 돼요"]],
+  ["주디 (주토피아)","🐰 👮",["토끼 경찰관이에요","여우 닉과 함께 사건을 풀어요","동물들이 모여 사는 도시에 살아요"]],
+  ["기쁨이 (인사이드 아웃)","😀 💛 🧠",["머릿속에 사는 감정이에요","노랗게 빛나고 머리카락은 파란색이에요","슬픔이, 버럭이, 까칠이, 소심이와 함께 지내요"]],
+  ["토토로","🌳 ☂️ 🐱",["숲속에 사는 커다란 요정이에요","비 오는 날 우산을 쓰고 버스 정류장에 서 있어요","고양이 버스가 친구예요"]],
+  ["곰돌이 푸","🐻 🍯",["노란색 곰이에요","빨간 윗옷만 입어요","꿀을 아주 좋아해요"]],
+  ["미키 마우스","🐭 🧤",["동그랗고 까만 큰 귀가 있어요","빨간 바지에 흰 장갑을 껴요","디즈니의 대표 생쥐예요"]],
+  ["톰과 제리","🐱 🐭 🧀",["고양이와 생쥐예요","날마다 쫓고 쫓겨요","고양이가 늘 당해요"]],
+  ["둘리","🦖 🧊",["초록색 아기 공룡이에요","빙하를 타고 떠내려 왔어요","고길동 아저씨 집에 살아요, 호이!"]],
+  ["라바","🐛 🔴 🟡",["빨간 애벌레와 노란 애벌레예요","말을 하지 않고 소리만 내요","하수구 밑에서 살아요"]],
+  ["브레드 (브레드이발소)","🍞 ✂️ 💈",["식빵이에요","손님 머리를 멋지게 꾸며 줘요","빵들이 사는 마을의 천재 이발사예요"]],
+  ["신비 (신비아파트)","👹 🏢 👻",["아파트에 사는 도깨비예요","하리, 두리 남매와 친구예요","남매와 함께 귀신들을 만나요"]],
+  ["호빵맨","🍞 🦸",["머리가 빵으로 되어 있어요","배고픈 친구에게 자기 얼굴을 떼어 줘요","세균맨과 싸워요"]],
+  ["펭수","🐧 🎧",["키가 2미터가 넘는 펭귄이에요","남극에서 왔고 헤드폰을 쓰고 있어요","EBS 연습생이에요, 펭하!"]],
+  ["라이언 (카카오프렌즈)","🦁 🟠",["갈기가 없는 수사자예요","표정이 거의 없어요","카카오톡 이모티콘으로 유명해요"]]
+ ],
+ kidsOld:[
+  ["코난","🕵️ 👓 🎀",["안경을 쓰고 나비넥타이를 맸어요","약을 먹고 몸이 작아졌어요","사건을 해결하는 명탐정이에요"]],
+  ["루피 (원피스)","👒 ☠️ 🍖",["밀짚모자를 써요","몸이 고무처럼 늘어나요","해적왕이 되는 게 꿈이에요"]],
+  ["나루토","🍥 🦊 🥷",["닌자예요","몸속에 꼬리 아홉 달린 여우가 봉인돼 있어요","호카게가 되는 게 꿈이에요"]],
+  ["손오공 (드래곤볼)","🐒 🟠 ⭐",["어릴 때는 꼬리가 달려 있었어요","에네르기파를 쏴요","구슬 일곱 개를 모으면 소원이 이뤄져요"]],
+  ["해리 포터","⚡ 👓 🧙",["이마에 번개 모양 흉터가 있어요","호그와트 마법 학교에 다녀요","헤르미온느, 론과 친구예요"]],
+  ["케로로","🐸 ⭐",["초록색 개구리 외계인이에요","지구를 정복하러 왔다가 집안일을 해요","건담 프라모델을 좋아하는 중사예요"]],
+  ["피터 팬","🧚 🪝 🐊",["어른이 되지 않는 소년이에요","네버랜드에 살아요","요정 팅커벨과 다니고 후크 선장과 싸워요"]],
+  ["지니","🧞 🪔",["요술 램프에서 나와요","소원 세 가지를 들어줘요","알라딘의 친구예요"]],
+  ["산타클로스","🎅 🦌 🎁",["빨간 옷에 하얀 수염","루돌프가 끄는 썰매를 타요","크리스마스에 선물을 줘요"]],
+  ["신데렐라","👠 🎃 🕛",["동화 주인공이에요","새엄마와 언니들에게 구박받았어요","유리 구두를 잃어버렸어요"]],
+  ["피노키오","🤥 🪵",["나무로 만든 인형이에요","제페토 할아버지가 만들었어요","거짓말을 하면 코가 길어져요"]],
+  ["백설공주","👸 🍎 🪞",["동화 주인공이에요","일곱 난쟁이와 살았어요","독이 든 사과를 먹었어요"]],
+  ["흥부","🐦 🩹 🎃",["옛이야기 주인공이에요","마음씨 착한 동생이에요","제비 다리를 고쳐 주고 박씨를 받았어요"]],
+  ["심청","👧 🌊 🌸",["옛이야기 주인공이에요","효녀로 유명해요","아버지 눈을 뜨게 하려고 인당수에 뛰어들었어요"]],
+  ["홍길동","🥷 ⚡ 💰",["옛 소설 주인공이에요","아버지를 아버지라 부르지 못했어요","가난한 사람을 돕는 의적이 되었어요"]],
+  ["세종대왕","👑 ✍️ 📖",["조선의 임금님이에요","만 원짜리 지폐에 있어요","한글(훈민정음)을 만들었어요"]],
+  ["이순신","🐢 ⛵ ⚔️",["조선의 장군이에요","백 원짜리 동전에 있어요","거북선으로 나라를 지켰어요"]],
+  ["유관순","👧 🇰🇷 🙌",["독립운동가예요","학생이었어요","태극기를 들고 대한독립 만세를 외쳤어요"]],
+  ["신사임당","🎨 🍇 💵",["조선 시대 화가예요","오만 원짜리 지폐에 있어요","율곡 이이의 어머니예요"]],
+  ["장영실","⏰ 💧 🔧",["조선 시대 과학자예요","세종대왕과 함께 일했어요","스스로 시간을 알리는 물시계 자격루를 만들었어요"]],
+  ["토머스 에디슨","💡 🔧",["미국의 발명가예요","'발명왕'이라고 불려요","전구를 오래 켜지게 만들었어요"]],
+  ["김연아","⛸️ 🥇 👸",["운동선수예요","피겨스케이팅 선수예요","밴쿠버 올림픽에서 금메달을 땄어요"]],
+  ["손흥민","⚽ 📸 🏃",["축구 선수예요","우리나라 국가대표 주장이에요","영국 토트넘에서 오래 뛰었어요"]]
  ],
  teen:[
-  ["아인슈타인",["물리학자","독일에서 태어나 미국에서 활동","상대성 이론, E=mc²"]],
-  ["아이작 뉴턴",["영국의 과학자","떨어지는 사과 일화","만유인력의 법칙"]],
-  ["레오나르도 다빈치",["이탈리아 르네상스 시대","화가이자 발명가·과학자","모나리자, 최후의 만찬"]],
-  ["빈센트 반 고흐",["네덜란드 출신 화가","살아서는 그림이 거의 팔리지 않았다","별이 빛나는 밤, 해바라기"]],
-  ["베토벤",["독일의 작곡가","귀가 들리지 않게 된 뒤에도 작곡","운명 교향곡, 엘리제를 위하여"]],
-  ["모차르트",["오스트리아의 작곡가","어릴 때부터 신동으로 유명","마술피리, 작은별 변주곡"]],
-  ["셰익스피어",["영국의 극작가","4대 비극을 썼다","로미오와 줄리엣, 햄릿"]],
-  ["나폴레옹",["프랑스의 황제","알프스를 넘는 그림으로 유명","'내 사전에 불가능은 없다'"]],
-  ["에이브러햄 링컨",["미국의 16대 대통령","노예 해방","'국민의, 국민에 의한, 국민을 위한'"]],
-  ["마하트마 간디",["인도의 독립운동가","비폭력·불복종 운동","소금 행진"]],
-  ["헬렌 켈러",["미국의 작가·사회운동가","보지도 듣지도 못했다","설리번 선생님"]],
-  ["마리 퀴리",["폴란드 출신 과학자","노벨상을 두 번 받았다","라듐과 폴로늄 발견"]],
-  ["스티브 잡스",["미국의 기업인","차고에서 회사를 시작했다","아이폰을 세상에 내놓았다"]],
-  ["정약용",["조선 후기 실학자","호는 다산","수원 화성 건설에 거중기를 썼다"]],
-  ["안중근",["독립운동가","하얼빈역","이토 히로부미를 저격했다"]],
-  ["김구",["독립운동가","대한민국 임시정부 주석","백범일지"]],
-  ["광개토대왕",["고구려의 왕","영토를 크게 넓혔다","이름을 딴 비석이 중국 지안에 있다"]],
-  ["선덕여왕",["신라의 왕","우리 역사 최초의 여왕","첨성대"]],
-  ["봉준호",["영화감독","아카데미 작품상을 받았다","기생충, 괴물"]],
-  ["박지성",["축구 선수","별명은 '두 개의 심장'","맨체스터 유나이티드"]]
+  ["아인슈타인","👅 💡 🔬",["물리학자","독일에서 태어나 미국에서 활동","상대성 이론, E=mc²"]],
+  ["아이작 뉴턴","🍎 🌳 ⬇️",["영국의 과학자","떨어지는 사과 일화","만유인력의 법칙"]],
+  ["레오나르도 다빈치","🖼️ 🙂 🚁",["이탈리아 르네상스 시대","화가이자 발명가·과학자","모나리자, 최후의 만찬"]],
+  ["빈센트 반 고흐","🌻 🌌 🎨",["네덜란드 출신 화가","살아서는 그림이 거의 팔리지 않았다","별이 빛나는 밤, 해바라기"]],
+  ["베토벤","🎹 🎼 🙉",["독일의 작곡가","귀가 들리지 않게 된 뒤에도 작곡","운명 교향곡, 엘리제를 위하여"]],
+  ["모차르트","🎹 👶 ⭐",["오스트리아의 작곡가","어릴 때부터 신동으로 유명","마술피리, 작은별 변주곡"]],
+  ["셰익스피어","🎭 ✒️ 💀",["영국의 극작가","4대 비극을 썼다","로미오와 줄리엣, 햄릿"]],
+  ["나폴레옹","🐎 🏔️ 👑",["프랑스의 황제","알프스를 넘는 그림으로 유명","'내 사전에 불가능은 없다'"]],
+  ["에이브러햄 링컨","🎩 🧔 🇺🇸",["미국의 16대 대통령","노예 해방","'국민의, 국민에 의한, 국민을 위한'"]],
+  ["마하트마 간디","👓 🧂 🚶",["인도의 독립운동가","비폭력·불복종 운동","소금 행진"]],
+  ["헬렌 켈러","🙈 🙉 ✍️",["미국의 작가·사회운동가","보지도 듣지도 못했다","설리번 선생님"]],
+  ["마리 퀴리","☢️ 🏅 🏅",["폴란드 출신 과학자","노벨상을 두 번 받았다","라듐과 폴로늄 발견"]],
+  ["스티브 잡스","🍎 📱 👓",["미국의 기업인","차고에서 회사를 시작했다","아이폰을 세상에 내놓았다"]],
+  ["정약용","🏯 🏗️ 📚",["조선 후기 실학자","호는 다산","수원 화성 건설에 거중기를 썼다"]],
+  ["안중근","✋ 🇰🇷 🚉",["독립운동가","하얼빈역","이토 히로부미를 저격했다"]],
+  ["김구","👓 🇰🇷 📖",["독립운동가","대한민국 임시정부 주석","백범일지"]],
+  ["광개토대왕","🐎 🗺️ ⚔️",["고구려의 왕","영토를 크게 넓혔다","이름을 딴 비석이 중국 지안에 있다"]],
+  ["선덕여왕","👑 👩 🔭",["신라의 왕","우리 역사 최초의 여왕","첨성대"]],
+  ["봉준호","🎬 🏆 🐛",["영화감독","아카데미 작품상을 받았다","기생충, 괴물"]],
+  ["박지성","⚽ ❤️ ❤️",["축구 선수","별명은 '두 개의 심장'","맨체스터 유나이티드"]]
  ]
 }
 };
@@ -376,7 +471,7 @@ const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 let MODE=LS.get("fa_mode","all");
-function pool(key){const d=DATA[key];return MODE==="kids"?d.kids:MODE==="teen"?d.teen:d.kids.concat(d.teen)}
+function pool(key){const d=DATA[key];if(key==="person")return MODE==="teen"?d.kidsOld.concat(d.teen):d.kids.concat(d.kidsOld);return MODE==="kids"?d.kids:MODE==="teen"?d.teen:d.kids.concat(d.teen)}
 class Deck{constructor(key){this.key=key;this.reset()}reset(){this.cards=shuffle(pool(this.key));this.i=-1}
   next(){this.i++;if(this.i>=this.cards.length){this.cards=shuffle(pool(this.key));this.i=0}return this.cards[this.i]}
   get pos(){return `${this.i+1} / ${this.cards.length}`}}
@@ -458,7 +553,7 @@ function showTab(g){cur=g;LS.set("fa_tab",g);$$("#tabs button").forEach(b=>b.cla
 $("#tabs").onclick=e=>{const b=e.target.closest("button");if(b)showTab(b.dataset.g)};
 
 /* ================= 제시어 카드 게임 (1·2·3) ================= */
-const decks={shout:new Deck("shout"),gesture:new Deck("gesture"),draw:new Deck("draw"),chosung:new Deck("chosung"),person:new Deck("person")};
+const decks={shout:new Deck("shout"),gesture:new Deck("gesture"),draw:new Deck("draw"),chosung:new Deck("chosung")};
 const hits={gesture:0};
 function cardNext(g){const sec=$("#g-"+g),w=g==="draw"?$("#drawWord"):sec.querySelector(".word");w.textContent=decks[g].next();w.classList.remove("hid");
   const c=sec.querySelector(".cnt");if(c)c.textContent=g==="gesture"?`맞힌 개수 ${hits.gesture} · ${decks[g].pos}`:decks[g].pos}
@@ -491,14 +586,87 @@ $("#g-chosung").addEventListener("click",e=>{const b=e.target.closest("[data-a]"
   if(a==="ans"){$("#csAns").textContent=(csSub==="quiz"?"정답: ":"예시: ")+csCur[0];say(csCur[0])}
   if(a==="ok")good(); if(a==="ng")bad();});
 
-/* ================= 인물 퀴즈 ================= */
-let pCur=null,pStep=0;
-function pNext(){pCur=decks.person.next();pStep=0;$("#pHints").innerHTML="";$("#pAns").textContent="";pHint();$("#g-person .cnt").textContent=decks.person.pos}
-function pHint(){if(pStep>=pCur[1].length){say("힌트를 모두 공개했어요");return}const d=document.createElement("div");d.className="hint";
-  d.innerHTML=`<b>힌트 ${pStep+1}</b>${pCur[1][pStep]}`;$("#pHints").appendChild(d);say("힌트 "+(pStep+1)+". "+pCur[1][pStep]);pStep++}
+/* ================= 인물 퀴즈 (그림·사진) ================= */
+const P_ALL=DATA.person.kids.concat(DATA.person.kidsOld,DATA.person.teen),P_KNOWN=new Set(P_ALL.map(c=>c[0]));
+const pKey=s=>String(s).replace(/\(.*?\)/g,"").replace(/[\s·_\-]/g,"").toLowerCase();
+const P_BY=new Map(P_ALL.map(c=>[pKey(c[0]),c[0]]));
+const P_ALIAS={"슈퍼마리오":"마리오","미키":"미키 마우스","푸":"곰돌이 푸","버즈":"버즈 라이트이어","캡틴":"캡틴 아메리카","산타":"산타클로스","키티":"헬로키티","미니언즈":"미니언","상어가족":"아기상어","핑크퐁아기상어":"아기상어","로보카폴리":"폴리","꼬마버스타요":"타요","쿵푸팬더":"포 (쿵푸팬더)","신비아파트":"신비 (신비아파트)","브레드이발소":"브레드 (브레드이발소)","마인크래프트":"스티브 (마인크래프트)","에디슨":"토머스 에디슨","뉴턴":"아이작 뉴턴","다빈치":"레오나르도 다빈치","고흐":"빈센트 반 고흐","반고흐":"빈센트 반 고흐","링컨":"에이브러햄 링컨","간디":"마하트마 간디"};
+const pCanon=n=>{const k=pKey(n);return P_BY.get(k)||P_ALIAS[k]||n};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[m]);
+let PACK=[];try{PACK=JSON.parse($("#picPack").textContent)||[]}catch(e){PACK=[]}
+const PACK_IDS=new Set(PACK.map(p=>p&&p.id));
+let pics=[],pdb=null,pDel=LS.get("fa_pdel",[]),pMode="all",pRev=LS.get("fa_prev","blur"),pDeck=[],pI=-1,pCur=null,pStep=0,pShow=0,pOrder=[],pTarget=null;
+const BL=[26,12,5,0],TILE=[2,5,9,16];
+$("#pCover").innerHTML="<i>?</i>".repeat(16);
+function dbOpen(){return new Promise(res=>{try{const r=indexedDB.open("fa_pics",1);r.onupgradeneeded=()=>r.result.createObjectStore("p",{keyPath:"id"});r.onsuccess=()=>{pdb=r.result;res()};r.onerror=()=>res()}catch(e){res()}})}
+function dbAll(){return new Promise(res=>{if(!pdb)return res([]);try{const q=pdb.transaction("p").objectStore("p").getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}})}
+function dbPut(o){if(!pdb)return;try{pdb.transaction("p","readwrite").objectStore("p").put(o)}catch(e){}}
+function dbDel(id){if(!pdb)return;try{pdb.transaction("p","readwrite").objectStore("p").delete(id)}catch(e){}}
+function loadImg(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.8))};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})}
+const picOf=name=>pics.find(p=>p.name===name)||null;
+// 문제 카드: 사진이 있으면 사진, 없으면 그림(이모지). [사진 문제만]은 넣어 둔 사진 전부
+function pCards(){const card=(c,p)=>({name:c?c[0]:p.name,emo:c?c[1]:"",hints:c?c[2]:[],pic:p});
+  if(pMode==="pic"&&pics.length)return shuffle(pics.map(p=>card(P_ALL.find(c=>c[0]===p.name),p)));
+  return shuffle(pics.filter(p=>!P_KNOWN.has(p.name)).map(p=>card(null,p)).concat(pool("person").map(c=>card(c,picOf(c[0])))))}
+function pRender(){const n=pics.length;$$("#pSub button").forEach(b=>b.classList.toggle("on",b.dataset.s===pMode));$$("#pRev button").forEach(b=>b.classList.toggle("on",b.dataset.v===pRev));
+  $("#pRevRow").style.display=n?"flex":"none";$("#pSave").style.display=n?"":"none";$("#pManage").textContent=$("#pList").style.display==="none"?"📋 사진 목록 ("+n+")":"✖ 목록 닫기";
+  $("#pGuide").textContent=!n?(pMode==="pic"?"아직 넣은 사진이 없어서 그림 문제로 진행합니다. 위 [사진 넣기]로 사진을 넣어 주세요.":"그림을 보고 누구인지 맞혀 보세요! 위 [사진 넣기]나 [사진 목록]으로 캐릭터 사진을 넣으면 그림 대신 사진이 나옵니다.")
+    :pMode==="pic"?"사진을 보고 누구인지 맞혀 보세요! 먼저 맞히면 딩동댕, 틀리면 땡!":"사진이나 그림을 보고 누구인지 맞혀 보세요! 먼저 맞히면 딩동댕, 틀리면 땡!"}
+function pListRender(){const l=$("#pList");if(l.style.display==="none")return;
+  const tile=(name,emo,p,mine)=>`<div class="pi${p?" has":""}"><div class="th">${p?`<img src="${p.data}" alt="">`:esc(emo)}</div><span${mine?` data-ren="${esc(p.id)}"`:""}>${esc(name)}</span>${p?`<button class="del" data-del="${esc(p.id)}">${mine?"삭제":"사진 빼기"}</button>`:`<button data-set="${esc(name)}">사진 넣기</button>`}</div>`;
+  const mine=pics.filter(p=>!P_KNOWN.has(p.name)),grp=(t,a)=>`<div class="plh">${t}</div>`+a.map(c=>tile(c[0],c[1],picOf(c[0]),false)).join("");
+  l.innerHTML=`<div class="plh">인물마다 [사진 넣기]를 누르면 그 문제에 사진이 나옵니다. 목록에 없는 인물은 위 [📷 사진 넣기]로 추가하세요. 다 넣었으면 [✖ 목록 닫기].</div><div class="plh">내가 추가한 인물 (${mine.length}) · 이름을 누르면 고칠 수 있어요</div>`+mine.map(p=>tile(p.name,"",p,true)).join("")
+    +grp("어린이 캐릭터",DATA.person.kids)+grp("동화 · 만화 · 위인",DATA.person.kidsOld)+grp("청소년 · 성인용 위인",DATA.person.teen)}
+function pRemove(id){pics=pics.filter(p=>p.id!==id);dbDel(id);if(PACK_IDS.has(id)&&!pDel.includes(id)){pDel.push(id);LS.set("fa_pdel",pDel)}}
+function pAddPic(name,data){name=pCanon(name);if(P_KNOWN.has(name))pics.filter(p=>p.name===name).forEach(p=>pRemove(p.id));
+  const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,data};pics.push(o);dbPut(o);return o}
+function pAfterChange(toPic){if(toPic&&pics.length)pMode="pic";pDeck=[];pI=-1;pNext();pListRender()}
+function pPreview(data){const im=$("#pPic");$("#pEmo").style.display="none";$("#pCover").style.display="none";im.style.filter="none";im.style.transform="none";im.style.visibility="visible";im.src=data;$("#pPicWrap").style.display="block"}
+// 사진 공개 단계: 0(가장 가림) ~ 3(전부 공개)
+function pReveal(instant){const im=$("#pPic"),co=$("#pCover");if(instant){im.style.transition="none";co.classList.add("nt")}
+  const b=pRev==="blur"?BL[pShow]:0;im.style.filter=b?"blur("+b+"px)":"none";im.style.transform=b?"scale(1.1)":"none";
+  if(pRev==="tile"){co.style.display="grid";const n=TILE[pShow];[...co.children].forEach((t,i)=>t.classList.toggle("op",pOrder.indexOf(i)<n))}else co.style.display="none";
+  if(instant){void im.offsetWidth;im.style.transition="";co.classList.remove("nt")}}
+function pBtn(){$("#pHintBtn").textContent=pCur&&pCur.pic&&pShow<3?"🔍 더 보여 주기":"💡 힌트"}
+function pNext(){$("#pHints").innerHTML="";$("#pAns").textContent="";pRender();
+  pI++;if(pI<0||pI>=pDeck.length){pDeck=pCards();pI=0}
+  pCur=pDeck[pI];pStep=0;$("#g-person .cnt").textContent=(pI+1)+" / "+pDeck.length;
+  const w=$("#pPicWrap"),em=$("#pEmo"),im=$("#pPic");
+  if(pCur.pic){em.style.display="none";pShow=pRev==="plain"?3:0;pOrder=shuffle([...Array(16).keys()]);w.style.display="block";
+    im.style.visibility="hidden";pReveal(true);im.onload=()=>{im.style.visibility="visible"};im.src=pCur.pic.data}
+  else{w.style.display="none";em.textContent=pCur.emo;em.style.display="block";em.style.animation="none";void em.offsetWidth;em.style.animation=""}
+  pBtn()}
+function pHint(){if(pCur.pic&&pShow<3){pShow++;pReveal();SFX.tick();pBtn();return}
+  if(pStep>=pCur.hints.length){say(pCur.hints.length?"힌트를 모두 공개했어요":"사진을 모두 공개했어요");return}
+  const d=document.createElement("div");d.className="hint";d.innerHTML=`<b>힌트 ${pStep+1}</b>${esc(pCur.hints[pStep])}`;$("#pHints").appendChild(d);say("힌트 "+(pStep+1)+". "+pCur.hints[pStep]);pStep++}
+$("#pSub").onclick=e=>{const b=e.target.closest("button");if(!b)return;pMode=b.dataset.s;pDeck=[];pI=-1;pNext()};
+$("#pRev").onclick=e=>{const b=e.target.closest("button");if(!b)return;pRev=b.dataset.v;LS.set("fa_prev",pRev);if(pCur&&pCur.pic){pShow=pRev==="plain"?3:0;pReveal(true)}pRender();pBtn()};
+$("#pAdd").onclick=()=>$("#pFile").click();
+// 여러 장: 파일 이름이 곧 정답. 목록에 있는 이름이면 그 인물에 붙이고, 카메라 파일명(IMG_1234 등)이면 이름을 묻는다
+$("#pFile").onchange=async e=>{let added=0;for(const f of [...e.target.files]){const data=await loadImg(f);if(!data)continue;
+    let nm=f.name.replace(/\.[^.]+$/,"").replace(/_+/g," ").replace(/\s*\(\d+\)\s*$/,"").trim();
+    if(!nm||/^(img|image|dsc|photo|screenshot|스크린샷|화면 캡처|캡처|kakaotalk|download|다운로드|unnamed|pxl)/i.test(nm)||/^[\d\s\-.()]*$/.test(nm)){
+      pPreview(data);await new Promise(r=>setTimeout(r,250));nm=prompt("이 사진의 정답(이름)을 입력하세요","");if(!nm||!nm.trim())continue}
+    pAddPic(nm.trim(),data);added++}
+  e.target.value="";pAfterChange(added>0)};
+$("#pFile1").onchange=async e=>{const f=e.target.files[0],nm=pTarget;e.target.value="";pTarget=null;if(!f||!nm)return;const data=await loadImg(f);
+  if(!data){alert("사진을 읽지 못했어요. 다른 파일로 해 보세요.");return}pAddPic(nm,data);pAfterChange(false)};
+$("#pManage").onclick=()=>{const l=$("#pList"),open=l.style.display==="none";l.style.display=open?"grid":"none";pListRender();pRender();if(open)$("main").scrollTop=0};
+$("#pList").onclick=e=>{const s=e.target.closest("[data-set]"),d=e.target.closest("[data-del]"),r=e.target.closest("[data-ren]");
+  if(s){pTarget=s.dataset.set;$("#pFile1").click()}
+  else if(d){pRemove(d.dataset.del);pAfterChange(false)}
+  else if(r){const p=pics.find(x=>x.id===r.dataset.ren);if(!p)return;const nm=prompt("이름(정답)을 고칩니다",p.name);if(!nm||!nm.trim())return;
+    const name=pCanon(nm.trim());if(P_KNOWN.has(name))pics.filter(x=>x.name===name&&x!==p).forEach(x=>pRemove(x.id));p.name=name;dbPut(p);pAfterChange(false)}};
+// 넣어 둔 사진까지 담은 HTML 한 개로 저장 → 그 파일을 다른 기기로 옮기면 사진도 함께 간다
+$("#pSave").onclick=()=>{try{const re=new RegExp('(<scr'+'ipt type="application/json" id="picPack">)[\\s\\S]*?(</scr'+'ipt>)');if(!re.test(SRC))throw 0;
+    const json=JSON.stringify(pics).replace(/</g,"\\u003c"),html="<!DOCTYPE html>\n"+SRC.replace(re,(m,a,b)=>a+json+b);
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));a.download="family_arcade_party.html";document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+    setTimeout(()=>alert("사진 "+pics.length+"장을 담은 파일을 저장했습니다.\n[다운로드] 폴더의 family_arcade_party.html 을 아이폰·아이패드로 옮겨서 쓰세요."),300)}
+  catch(err){alert("파일을 만들지 못했어요.")}};
 $("#g-person").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
   if(a==="next")pNext(); if(a==="hint")pHint();
-  if(a==="ans"){$("#pAns").textContent="정답: "+pCur[0];setTimeout(()=>say("정답은 "+pCur[0]+"!"),50)}
+  if(a==="ans"){if(pCur.pic){pShow=3;pReveal();pBtn()}$("#pAns").textContent="정답: "+pCur.name;const n=pCur.name.replace(/\(.*?\)/g,"").trim();setTimeout(()=>say("정답은 "+n+"!"),50)}
   if(a==="ok")good(); if(a==="ng")bad();});
 
 /* ================= 그림 이어 그리기 ================= */
@@ -560,8 +728,9 @@ $("#fsBtn").onclick=()=>{const d=document;if(d.fullscreenElement||d.webkitFullsc
   $("#touchIcon").href=c.toDataURL("image/png")}catch(e){}})();
 
 /* ================= 초기화 ================= */
-function initGames(){cardNext("shout");hits.gesture=0;cardNext("gesture");cardNext("draw");csNext();pNext();bbStop();bb={blue:false,white:false};$("#bbCmd").textContent="준비!";bbRender()}
+function initGames(){cardNext("shout");hits.gesture=0;cardNext("gesture");cardNext("draw");csNext();pDeck=[];pI=-1;pNext();bbStop();bb={blue:false,white:false};$("#bbCmd").textContent="준비!";bbRender()}
 initGames();showTab("menu");
+dbOpen().then(dbAll).then(a=>{const m=new Map();PACK.forEach(p=>{if(p&&p.id&&p.data&&!pDel.includes(p.id))m.set(p.id,p)});a.forEach(p=>m.set(p.id,p));pics=[...m.values()];pics.forEach(p=>{p.name=pCanon(p.name)});if(pics.length)pMode="pic";pDeck=[];pI=-1;pNext()});
 $("#menuGrid").onclick=e=>{const b=e.target.closest(".gcard");if(!b)return;SFX.start();say(b.querySelector(".t").textContent+"!");showTab(b.dataset.g)};
 
 /* ================= 시작 화면 ================= */
